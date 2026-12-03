@@ -27,7 +27,7 @@
     id: 'prime-video',
     matches: (location) => location.hostname === 'www.primevideo.com',
     getPlaybackKey({ document, location }) {
-      const title = location.pathname.match(/^\/(?:-\/[a-z]{2}(?:-[a-zA-Z]{2})?\/)?detail\/([a-zA-Z0-9]+)\/?$/)?.[1];
+      const title = location.pathname.match(/^\/(?:-\/[a-z]{2}(?:-[a-zA-Z]{2})?\/|region\/[a-z]{2}\/)?detail\/([a-zA-Z0-9]+)\/?$/)?.[1];
       // Prime plays in an overlay on its detail page. The route alone would
       // keep an armed timer alive after the player is closed. Keep the key
       // through transient video/control replacement, but clear it on closure.

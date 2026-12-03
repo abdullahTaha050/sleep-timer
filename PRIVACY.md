@@ -1,6 +1,6 @@
 # Gizlilik Politikası — Sleep Timer
 
-Güncelleme: 20 Kasım 2026
+Güncelleme: 3 Aralık 2026
 
 Sleep Timer, Netflix, HBO Max ve Prime Video web oynatıcılarına yerel bir uyku zamanlayıcısı ekler.
 
@@ -24,7 +24,7 @@ Popup’taki GitHub, geri bildirim ve sürüm notları bağlantıları yalnızca
 
 ## Sayfa erişimi
 
-İçerik betikleri yalnızca `https://www.netflix.com/*`, `https://www.hbomax.com/*` ve `https://www.primevideo.com/*` sayfalarında çalışır. Domain genelinde eşleşme, platformlarda tam sayfa yenilenmeden izleme sayfasına geçişi algılamak içindir. Buton ve video işlemleri Netflix’te `/watch/<kimlik>`, HBO Max’te `/video/watch/<kimlik>`, Prime Video’da `/detail/<kimlik>` veya `/-/<dil>/detail/<kimlik>` sayfalarındaki açık oynatıcıda etkinleşir. Başka siteler, tarayıcı geçmişi, mikrofon ve kamera için izin istenmez.
+İçerik betikleri yalnızca `https://www.netflix.com/*`, `https://www.hbomax.com/*` ve `https://www.primevideo.com/*` sayfalarında çalışır. Domain genelinde eşleşme, platformlarda tam sayfa yenilenmeden izleme sayfasına geçişi algılamak içindir. Buton ve video işlemleri Netflix’te `/watch/<kimlik>`, HBO Max’te `/video/watch/<kimlik>`, Prime Video’da `/detail/<kimlik>`, `/-/<dil>/detail/<kimlik>` veya `/region/<bölge>/detail/<kimlik>` sayfalarındaki açık oynatıcıda etkinleşir. Başka siteler, tarayıcı geçmişi, mikrofon ve kamera için izin istenmez.
 
 ## Kontrol
 
