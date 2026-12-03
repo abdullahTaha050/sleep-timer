@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.2](https://github.com/abdullahTaha050/sleep-timer/compare/v1.1.1...v1.1.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **prime-video.js:** prime video bug fix ([2858c94](https://github.com/abdullahTaha050/sleep-timer/commit/2858c94255bd8406ab4460b725a89ae94dac4d6a))
+* **prime-video.js:** prime video bug fix ([787e296](https://github.com/abdullahTaha050/sleep-timer/commit/787e296c552cc6fcdcda2dc7d9ca40cbfdbcc910))
+
 ## [1.1.1](https://github.com/abdullahTaha050/sleep-timer/compare/v1.1.0...v1.1.1) (2026-11-27)
 
 
