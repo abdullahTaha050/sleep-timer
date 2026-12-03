@@ -118,12 +118,13 @@ test('Prime Video never mounts in a broad group containing close or playback con
   } finally { await s.close(); }
 });
 
-test('Prime Video localized detail routes use the title ID without depending on tracking or labels', async () => {
+test('Prime Video localized and regional detail routes preserve the same title and timer', async () => {
   const s = await setup();
   try {
     const key = s.controller.key;
     s.video.play(); s.controller.select(30); s.advance(2000);
-    for (const pathname of ['/detail/EXAMPLE00000000000000000001', '/-/en/detail/EXAMPLE00000000000000000001/']) {
+    for (const pathname of ['/detail/EXAMPLE00000000000000000001', '/-/en/detail/EXAMPLE00000000000000000001/',
+      '/region/eu/detail/EXAMPLE00000000000000000001', '/region/eu/detail/EXAMPLE00000000000000000001/']) {
       s.window.history.pushState({}, '', `${pathname}?ref_=changed#player`);
       s.document.querySelector('.atvwebplayersdk-player-container').setAttribute('aria-label', 'Translated');
       s.controller.reconcile();
@@ -131,6 +132,39 @@ test('Prime Video localized detail routes use the title ID without depending on 
       assert.equal(s.controller.guard.state, 'armed');
       assert.equal(s.controller.timer.remainingMs, 28000);
     }
+  } finally { await s.close(); }
+});
+
+test('Prime Video regional URL mounts the button on initial load and runs a selected timer', async () => {
+  const s = await setup('https://www.primevideo.com/region/eu/detail/EXAMPLE00000000000000000001?jic=example&ref_=player');
+  try {
+    assert.equal(s.controller.key, 'EXAMPLE00000000000000000001');
+    assert.equal(s.controller.media.video, s.video);
+    assert.equal(s.host().parentElement.className, 'right-controls');
+    assert.equal(s.document.querySelectorAll('[data-sleep-timer]').length, 1);
+    s.video.play();
+    const option = s.host().shadowRoot.querySelector('input[value="10"]');
+    option.checked = true; option.dispatchEvent(new s.window.Event('change', { bubbles: true }));
+    s.advance(10000);
+    assert.equal(s.video.paused, true);
+    assert.equal(s.controller.guard.reason, 'timer');
+  } finally { await s.close(); }
+});
+
+test('Prime Video regional title changes trigger the guard and closing the player clears it', async () => {
+  const s = await setup('https://www.primevideo.com/region/eu/detail/EXAMPLE00000000000000000001');
+  try {
+    s.video.play(); s.controller.select(600);
+    const next = s.document.createElement('video'); mockMedia(s.window, next);
+    s.video.replaceWith(next);
+    s.window.history.pushState({}, '', '/region/eu/detail/EXAMPLE00000000000000000002');
+    next.play();
+    assert.equal(s.controller.guard.reason, 'transition');
+    assert.equal(next.paused, true);
+    s.document.querySelector('#dv-web-player').remove(); s.controller.reconcile();
+    assert.equal(s.controller.key, null);
+    assert.equal(s.controller.guard.enabled, false);
+    assert.equal(s.host(), null);
   } finally { await s.close(); }
 });
 
@@ -444,7 +478,9 @@ test('Prime Video closing the player clears its timer while the detail URL remai
 test('Prime Video unsupported routes clear timers even with stale player DOM', async () => {
   const s = await setup();
   try {
-    for (const pathname of ['/storefront/home', '/detail/', '/detail/example/extra', '/other/detail/example']) {
+    for (const pathname of ['/storefront/home', '/detail/', '/detail/example/extra', '/other/detail/example',
+      '/region/eu/storefront', '/region/eu/detail/', '/region/eu/detail/example/extra',
+      '/region//detail/example', '/other/region/eu/detail/example']) {
       s.window.history.pushState({}, '', firstPath); s.controller.reconcile();
       s.video.play(); s.controller.select(10);
       s.window.history.pushState({}, '', pathname); s.controller.reconcile();

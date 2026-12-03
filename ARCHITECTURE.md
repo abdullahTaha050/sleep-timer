@@ -59,7 +59,7 @@ Yeni adaptör dosyası kendisini `StreamSleepTimer.platforms.register(...)` ile 
 
 ## Prime Video kapsamı
 
-Yalnızca `www.primevideo.com` eşleşir. `/detail/<kimlik>` ve `/-/<dil>/detail/<kimlik>` yollarındaki kimlik, `#dv-web-player .atvwebplayersdk-video-surface` bulunduğu sürece korunur; oynatıcı kaldırılınca temizlenir. Sorgu ve hash değişimleri sayaç kimliğini etkilemez. Ana video bu yüzey içinden seçilir.
+Yalnızca `www.primevideo.com` eşleşir. `/detail/<kimlik>`, `/-/<dil>/detail/<kimlik>` ve `/region/<bölge>/detail/<kimlik>` yollarındaki kimlik, `#dv-web-player .atvwebplayersdk-video-surface` bulunduğu sürece korunur; oynatıcı kaldırılınca temizlenir. Sorgu ve hash değişimleri sayaç kimliğini etkilemez. Ana video bu yüzey içinden seçilir.
 
 `.atvwebplayersdk-player-container` içindeki `atvwebplayersdk-captions-toggle-button`, `atvwebplayersdk-mute-toggle-button` ve `atvwebplayersdk-fullscreen-toggle-button` düğmelerinin en yakın ortak atası sağ gruptur. Tüm kontrol kökü ya da kapat/oynat/ileri/geri düğmeleri içeren bir ata kabul edilmez. Ay düğmesi grubun başına eklenir; üretilmiş sınıflara veya çevrilmiş etiketlere bağımlılık yoktur. Kontroller yokken `mount: null` ile sayaç korunur.
 

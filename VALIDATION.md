@@ -1,5 +1,12 @@
 # Doğrulama kaydı
 
+## Prime Video bölgesel adres düzeltmesi — 3 Aralık 2026
+
+- Kullanıcının bildirdiği `/region/eu/detail/<kimlik>` yolu önceki adaptör tarafından tanınmıyordu. Sentetik oynatıcıda ana video bulunduğu halde kimlik `null` ve düğme yok sonucu yeniden üretildi.
+- `/region/<bölge>/detail/<kimlik>` desteği eklendi. İçerik kimliği bölge, dil, sorgu ve hash'ten bağımsız kalır; aynı içerikte URL biçimi değişimi sayacı korur. Yeni alan adı veya izin eklenmedi.
+- `npm test`: **152 test, 0 hata**. Bölgesel adreste ilk yükleme, menüden süre seçimi ve duraklatma, içerik değişiminde koruma, oynatıcı kapanınca temizlik ve geçersiz bölgesel yollar kontrol edildi.
+- Kullanıcı önceki Prime Video desteğinin canlıda çalıştığını bildirdi. Bu düzeltme Happy DOM ile doğrulandı; gerçek Prime Video testi yapılmadı.
+
 ## Prime Video bölüm sonu ve eklenti adı — 20 Kasım 2026
 
 - Eklenti adı `Sleep Timer — Netflix, HBO Max & Prime Video` olarak güncellendi. Sürüm numarası değiştirilmedi; Release Please akışı korunur.
