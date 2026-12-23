@@ -23,6 +23,8 @@ Netflix, HBO Max ve Prime Video için ücretsiz, açık kaynaklı bir Chrome uyk
 
 Destek, bu alan adlarındaki web oynatıcıları içindir. Amazon mağaza siteleri ve diğer alan adları kapsam dışındadır.
 
+Prime Video’da açık oynatıcı algılandığında, URL yolu ne olursa olsun ay simgesi sağ kontrol grubuna eklenir. Oynatıcı veya kontroller sonradan yüklenirse otomatik algılanır.
+
 ## Kurulum
 
 Chrome 120 veya üzeri gerekir. Eklentiyi kullanmak için Node.js, npm veya derleme gerekmez.

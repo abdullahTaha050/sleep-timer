@@ -4,6 +4,7 @@ import { environment, loadExtension, mockMedia, read } from './helpers/environme
 
 const firstPath = '/-/tr/detail/EXAMPLE00000000000000000001';
 const nextPath = '/-/tr/detail/EXAMPLE00000000000000000002';
+const playerHTML = await read('tests/fixtures/amazon-player.html');
 const endCardHTML = await read('tests/fixtures/amazon-episode-end.html');
 
 function endCard(s) {
@@ -18,14 +19,14 @@ function endCard(s) {
     hide: card.querySelector('.atvwebplayersdk-nextupcardhide-button') };
 }
 
-async function setup(url = `https://www.primevideo.com${firstPath}`) {
+async function setup(url = `https://www.primevideo.com${firstPath}`, html = playerHTML) {
   const window = environment(url);
   const document = window.document;
-  document.body.innerHTML = await read('tests/fixtures/amazon-player.html');
+  document.body.innerHTML = html;
   const video = document.querySelector('.atvwebplayersdk-video-surface video');
-  const state = mockMedia(window, video);
+  const state = video && mockMedia(window, video);
   const preview = document.querySelector('#preview');
-  const previewState = mockMedia(window, preview);
+  const previewState = preview && mockMedia(window, preview);
   await loadExtension(window, `
     window.clock = 0;
     const Timer = StreamSleepTimer.PlaybackTimer;
@@ -95,6 +96,27 @@ test('Prime Video missing controls preserve the timer and remount once when rest
     parent.append(group); s.controller.reconcile();
     assert.equal(s.document.querySelectorAll('[data-sleep-timer]').length, 1);
     assert.equal(s.host().parentElement, group);
+  } finally { await s.close(); }
+});
+
+test('Prime Video mounts in the right group when a native control is unavailable', async () => {
+  const s = await setup();
+  try {
+    const group = s.document.querySelector('.right-controls');
+    for (const id of ['captions', 'mute', 'fullscreen']) {
+      const button = group.querySelector(`#atvwebplayersdk-${id}-toggle-button`);
+      const parent = button.parentElement;
+      button.remove(); s.controller.reconcile();
+      assert.ok(s.host()?.parentElement === group, id);
+      assert.ok(group.firstElementChild === s.host());
+      assert.equal(s.document.querySelectorAll('[data-sleep-timer]').length, 1);
+      parent.append(button);
+    }
+    group.querySelector('#atvwebplayersdk-captions-toggle-button').remove();
+    group.querySelector('#atvwebplayersdk-mute-toggle-button').remove();
+    s.controller.reconcile();
+    assert.equal(s.host(), null, 'one button is not enough to identify the shared right group');
+    assert.equal(s.controller.media.video, s.video);
   } finally { await s.close(); }
 });
 
@@ -475,18 +497,116 @@ test('Prime Video closing the player clears its timer while the detail URL remai
   } finally { await s.close(); }
 });
 
-test('Prime Video unsupported routes clear timers even with stale player DOM', async () => {
+test('Prime Video mounts and runs the timer on every route with an open player', async (t) => {
+  for (const pathname of ['/', '/storefront/home', '/region/eu/storefront', '/detail/',
+    '/-/pt_BR/detail/EXAMPLE00000000000000000001',
+    '/-/en-US/region/eu/detail/EXAMPLE00000000000000000001',
+    '/region/eu/detail/EXAMPLE00000000000000000001/watch',
+    '/gp/video/detail/EXAMPLE00000000000000000001',
+    '/watch/EXAMPLE00000000000000000001', '/future/player/route']) {
+    await t.test(pathname, async () => {
+      const s = await setup(`https://www.primevideo.com${pathname}?ref_=player#watch`);
+      try {
+        assert.ok(s.controller.media.video === s.video);
+        assert.equal(s.host()?.parentElement.className, 'right-controls');
+        assert.equal(s.document.querySelectorAll('[data-sleep-timer]').length, 1);
+        s.video.play(); s.preview.play();
+        const option = s.host().shadowRoot.querySelector('input[value="10"]');
+        option.checked = true; option.dispatchEvent(new s.window.Event('change', { bubbles: true }));
+        s.advance(10000);
+        assert.equal(s.video.paused, true);
+        assert.equal(s.controller.guard.reason, 'timer');
+        assert.equal(s.preview.paused, false);
+      } finally { await s.close(); }
+    });
+  }
+});
+
+test('Prime Video route changes preserve the timer while the same player stays open', async () => {
   const s = await setup();
   try {
-    for (const pathname of ['/storefront/home', '/detail/', '/detail/example/extra', '/other/detail/example',
-      '/region/eu/storefront', '/region/eu/detail/', '/region/eu/detail/example/extra',
-      '/region//detail/example', '/other/region/eu/detail/example']) {
-      s.window.history.pushState({}, '', firstPath); s.controller.reconcile();
-      s.video.play(); s.controller.select(10);
+    s.video.play(); s.controller.select(30); s.advance(2000);
+    for (const pathname of ['/storefront/home', '/future/player', '/detail/', firstPath]) {
       s.window.history.pushState({}, '', pathname); s.controller.reconcile();
-      assert.equal(s.controller.guard.enabled, false, pathname);
-      assert.equal(s.controller.media.video, null, pathname);
-      assert.equal(s.host(), null, pathname);
+      assert.equal(s.controller.guard.state, 'armed', pathname);
+      assert.equal(s.controller.timer.remainingMs, 28000, pathname);
+      assert.equal(s.controller.media.video, s.video, pathname);
+      assert.equal(s.document.querySelectorAll('[data-sleep-timer]').length, 1);
+    }
+  } finally { await s.close(); }
+});
+
+test('Prime Video learning a title after an unknown route preserves time and still guards the next title', async () => {
+  const s = await setup('https://www.primevideo.com/storefront/home');
+  try {
+    s.video.play(); s.controller.select(30); s.advance(2000);
+    s.window.history.pushState({}, '', firstPath); s.controller.reconcile();
+    assert.equal(s.controller.guard.state, 'armed');
+    assert.equal(s.controller.timer.remainingMs, 28000);
+    const next = s.document.createElement('video'); mockMedia(s.window, next);
+    s.video.replaceWith(next);
+    s.window.history.pushState({}, '', `/new/prefix/detail/EXAMPLE00000000000000000002/watch`);
+    next.play();
+    assert.equal(next.paused, true);
+    assert.equal(s.controller.guard.reason, 'transition');
+  } finally { await s.close(); }
+});
+
+test('Prime Video automatically attaches when player and controls arrive later on an unknown route', async () => {
+  const s = await setup('https://www.primevideo.com/future/player', '<video id="preview"></video>');
+  try {
+    s.window.clearInterval(s.controller.interval); // Exercise DOM observation, not manual reconciliation or polling.
+    assert.equal(s.controller.key, null);
+    assert.equal(s.controller.media.video, null);
+    assert.equal(s.host(), null);
+    const template = s.document.createElement('template'); template.innerHTML = playerHTML;
+    const player = template.content.querySelector('#dv-web-player');
+    const group = player.querySelector('.right-controls');
+    const parent = group.parentElement;
+    group.remove();
+    const video = player.querySelector('video'); mockMedia(s.window, video);
+    s.document.body.append(player);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.ok(s.controller.media.video === video);
+    assert.equal(s.host(), null);
+    parent.append(group);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.ok(s.host()?.parentElement === group);
+    assert.equal(s.document.querySelectorAll('[data-sleep-timer]').length, 1);
+  } finally { await s.close(); }
+});
+
+test('Prime Video closing and reopening a player on an unknown route starts with no timer', async () => {
+  const s = await setup('https://www.primevideo.com/storefront/home');
+  try {
+    s.video.play(); s.controller.select(30);
+    const player = s.document.querySelector('#dv-web-player');
+    player.remove(); s.controller.reconcile();
+    assert.equal(s.controller.key, null);
+    assert.equal(s.controller.guard.enabled, false);
+    assert.equal(s.host(), null);
+    s.document.body.append(player); s.controller.reconcile();
+    assert.ok(s.host());
+    assert.equal(s.controller.guard.enabled, false);
+    assert.equal(s.controller.timer.active, false);
+  } finally { await s.close(); }
+});
+
+test('Prime Video explicitly hidden player DOM clears timers on any route and ignores previews', async () => {
+  const s = await setup('https://www.primevideo.com/storefront/home');
+  try {
+    const player = s.document.querySelector('#dv-web-player');
+    for (const node of [player, player.querySelector('.atvwebplayersdk-video-surface'), s.document.body]) {
+      for (const [attribute, value] of [['hidden', ''], ['aria-hidden', 'true'], ['inert', ''],
+        ['style', 'display:none'], ['style', 'visibility:hidden']]) {
+        s.controller.reconcile(); s.video.play(); s.controller.select(30);
+        assert.equal(s.controller.guard.state, 'armed');
+        node.setAttribute(attribute, value); s.controller.reconcile();
+        assert.equal(s.controller.guard.enabled, false, attribute);
+        assert.equal(s.controller.media.video, null, attribute);
+        assert.equal(s.host(), null, attribute);
+        node.removeAttribute(attribute);
+      }
     }
   } finally { await s.close(); }
 });
