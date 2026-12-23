@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.3](https://github.com/abdullahTaha050/sleep-timer/compare/v1.1.2...v1.1.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **prime-video.js:** prime video timer button visibility fixed ([e652c28](https://github.com/abdullahTaha050/sleep-timer/commit/e652c287179996301962c31adad612636381bf51))
+* **prime-video.js:** prime video timer button visibility fixed ([d61e68d](https://github.com/abdullahTaha050/sleep-timer/commit/d61e68d8fc8867a8fcc7ecc56a3f50002d4e2311))
+
 ## [1.1.2](https://github.com/abdullahTaha050/sleep-timer/compare/v1.1.1...v1.1.2) (2026-12-03)
 
 
