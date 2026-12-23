@@ -1,6 +1,8 @@
 (() => {
   const PLAYER = '#dv-web-player';
   const SURFACE = '.atvwebplayersdk-video-surface';
+  const sessions = new WeakMap();
+  let sessionNumber = 0;
   const RIGHT_BUTTONS = [
     'atvwebplayersdk-captions-toggle-button',
     'atvwebplayersdk-mute-toggle-button',
@@ -12,6 +14,19 @@
     'atvwebplayersdk-skip-backward-button',
     'atvwebplayersdk-skip-forward-button',
   ].map((id) => `button#${id}`).join(',');
+
+  function openSurface(document) {
+    return [...document.querySelectorAll(`${PLAYER} ${SURFACE}`)].find((surface) => {
+      // A closed overlay may remain in the DOM. Do not use control visibility
+      // or geometry here: controls auto-hide and media can be replaced/loading.
+      for (let node = surface; node; node = node.parentElement) {
+        if (node.hidden || node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('inert')) return false;
+        const style = getComputedStyle(node);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      }
+      return true;
+    });
+  }
 
   function visible(element) {
     if (!element?.isConnected || !element.getClientRects().length) return false;
@@ -27,22 +42,37 @@
     id: 'prime-video',
     matches: (location) => location.hostname === 'www.primevideo.com',
     getPlaybackKey({ document, location }) {
-      const title = location.pathname.match(/^\/(?:-\/[a-z]{2}(?:-[a-zA-Z]{2})?\/|region\/[a-z]{2}\/)?detail\/([a-zA-Z0-9]+)\/?$/)?.[1];
-      // Prime plays in an overlay on its detail page. The route alone would
-      // keep an armed timer alive after the player is closed. Keep the key
-      // through transient video/control replacement, but clear it on closure.
-      if (!title || !document.querySelector(`${PLAYER} ${SURFACE}`)) return null;
-      return title;
+      if (!openSurface(document)) {
+        sessions.delete(document);
+        return null;
+      }
+      // The player can open on any route. A detail ID helps detect title
+      // changes, but must never be required to insert the timer.
+      const title = location.pathname.match(/\/detail\/([a-zA-Z0-9]+)(?:\/|$)/)?.[1] ?? null;
+      let session = sessions.get(document);
+      if (!session) {
+        session = { key: title ?? `prime-video-session:${++sessionNumber}`, title };
+        sessions.set(document, session);
+      } else if (title) {
+        // Learning the first ID or losing it during navigation is not proof
+        // of a new episode. Only a change between known IDs trips the guard.
+        if (session.title && session.title !== title) session.key = title;
+        session.title = title;
+      }
+      return session.key;
     },
     appearance: { iconSize: '1.5rem', controlSize: '2.75rem', controlPadding: '.625rem' },
 
     findPlayer({ document }) {
-      const player = document.querySelector(PLAYER);
-      const video = player?.querySelector(`${SURFACE} video`);
+      const surface = openSurface(document);
+      const player = surface?.closest(PLAYER);
+      const video = surface?.querySelector('video');
       if (!video) return null;
       const controls = player.querySelector('.atvwebplayersdk-player-container');
-      const buttons = RIGHT_BUTTONS.map((selector) => controls?.querySelector(selector));
-      let group = buttons.every(Boolean) ? buttons[0].parentElement : null;
+      const buttons = RIGHT_BUTTONS.map((selector) => controls?.querySelector(selector)).filter(Boolean);
+      // Subtitles and other native controls are not available for every title.
+      // Two anchors still identify their common group without guessing from one.
+      let group = buttons.length >= 2 ? buttons[0].parentElement : null;
       // Captions and volume have differently nested wrappers. Find their
       // shared right group without relying on generated CSS classes.
       while (group && group !== controls) {
